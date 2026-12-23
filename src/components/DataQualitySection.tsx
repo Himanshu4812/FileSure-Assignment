@@ -47,10 +47,10 @@ const SEVERITY_STYLES: Record<
     label: 'Warning',
   },
   info: {
-    card: 'border-slate-200 bg-white',
-    badge: 'bg-blue-50 text-blue-800',
+    card: 'border-brand-100 bg-white',
+    badge: 'bg-brand-50 text-brand-800',
     icon: Info,
-    iconClass: 'text-blue-600',
+    iconClass: 'text-brand-600',
     label: 'Info',
   },
 };
@@ -86,8 +86,8 @@ function FindingCard({
   return (
     <article
       id={`finding-${finding.id}`}
-      className={`rounded-xl border p-4 shadow-2xs transition-shadow sm:p-5 ${style.card} ${
-        isHighlighted ? 'highlight-flash ring-2 ring-blue-600' : ''
+      className={`rounded-3xl border p-4 shadow-xs transition-shadow sm:p-5 ${style.card} ${
+        isHighlighted ? 'highlight-flash ring-2 ring-brand-600' : ''
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -116,7 +116,7 @@ function FindingCard({
                 </span>
               )}
             </div>
-            <h3 className="mt-1.5 text-sm font-bold leading-snug text-slate-900 sm:text-[15px]">
+            <h3 className="mt-1.5 font-display text-sm font-bold leading-snug text-brand-950 sm:text-[15px]">
               {finding.title}
             </h3>
           </div>
@@ -128,8 +128,8 @@ function FindingCard({
       </p>
 
       {/* Handling Decision */}
-      <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50/50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-800">
-        <span className="font-semibold text-blue-900">How we handled it: </span>
+      <div className="mt-3 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700">
+        <span className="font-semibold text-brand-900">How we handled it: </span>
         {finding.handlingDecision}
       </div>
 
@@ -168,7 +168,7 @@ function FindingCard({
       )}
 
       {evidenceEntries.length > 0 && (
-        <dl className="mt-2.5 grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="mt-2.5 grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-xl bg-brand-50/40 px-3 py-2 text-[11px] sm:grid-cols-2 lg:grid-cols-3">
           {evidenceEntries.map(([key, value]) => (
             <div key={key} className="min-w-0">
               <dt className="text-[10px] font-medium text-slate-400">
@@ -214,14 +214,14 @@ export function DataQualitySection({
     <section id="quality" className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-700">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Data Quality &amp; Audit Log</span>
           </div>
-          <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+          <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-brand-950 sm:text-xl">
             Problems found in the data — and how we handled them
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 sm:text-[13px]">
+          <p className="mt-0.5 text-xs leading-relaxed text-slate-500 sm:text-[13px]">
             Raw filings are preserved verbatim. Suspected issues are flagged
             transparently rather than silently rewritten.
           </p>
@@ -242,10 +242,10 @@ export function DataQualitySection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onFilterChange(item.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
                   active
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                    ? 'border-brand-800 bg-brand-800 text-white'
+                    : 'border-brand-100 bg-white text-slate-600 hover:border-brand-200 hover:bg-brand-50/60'
                 }`}
               >
                 <span>{item.label}</span>
@@ -265,9 +265,9 @@ export function DataQualitySection({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="rounded-3xl border border-brand-100 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
           <CheckCircle2
-            className="mx-auto mb-2 h-5 w-5 text-emerald-600"
+            className="mx-auto mb-2 h-5 w-5 text-brand-600"
             aria-hidden="true"
           />
           {result.findings.length === 0

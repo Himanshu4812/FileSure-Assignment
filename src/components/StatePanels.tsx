@@ -14,7 +14,7 @@ export function ErrorStatePanel({
   return (
     <section
       aria-live="polite"
-      className="mx-auto my-12 max-w-2xl rounded-2xl border border-red-200 bg-white p-6 shadow-xs sm:p-8"
+      className="mx-auto my-12 max-w-2xl rounded-3xl border border-red-200 bg-white p-6 shadow-xs sm:p-8"
     >
       <div className="flex items-start gap-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700">
@@ -24,7 +24,7 @@ export function ErrorStatePanel({
           <p className="text-xs font-semibold uppercase tracking-wider text-red-700">
             Could not read filings input
           </p>
-          <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+          <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-brand-950 sm:text-2xl">
             No company story generated
           </h1>
           <p className="mt-2 rounded-lg border border-red-100 bg-red-50/70 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-red-900 break-words">
@@ -42,7 +42,7 @@ export function ErrorStatePanel({
             <button
               type="button"
               onClick={onRestoreSample}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Restore sample company
@@ -50,7 +50,7 @@ export function ErrorStatePanel({
             <button
               type="button"
               onClick={onOpenDrawer}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-white px-4 py-2 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
             >
               <Database className="h-4 w-4" aria-hidden="true" />
               Edit or upload JSON
@@ -78,16 +78,16 @@ export function EmptyFilingsPanel({
   return (
     <section
       aria-live="polite"
-      className="mx-auto my-12 max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+      className="mx-auto my-12 max-w-2xl rounded-3xl border border-brand-100 bg-white p-6 shadow-xs sm:p-8"
     >
       <div className="flex flex-col items-center text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100">
           <FolderOpen className="h-6 w-6" aria-hidden="true" />
         </span>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-brand-700">
           Valid payload · 0 filings
         </p>
-        <h1 className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 break-words sm:text-2xl">
+        <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-brand-950 break-words sm:text-2xl">
           {companyName}
         </h1>
         <p className="mt-2.5 max-w-md text-sm leading-relaxed text-slate-600">
@@ -104,7 +104,7 @@ export function EmptyFilingsPanel({
           <button
             type="button"
             onClick={onRestoreSample}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-blue-900"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-900"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Load sample company
@@ -112,7 +112,7 @@ export function EmptyFilingsPanel({
           <button
             type="button"
             onClick={onOpenDrawer}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-white px-4 py-2 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
           >
             <Database className="h-4 w-4" aria-hidden="true" />
             Try another JSON

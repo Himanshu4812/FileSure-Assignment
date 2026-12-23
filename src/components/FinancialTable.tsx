@@ -34,21 +34,24 @@ export function FinancialTable({
   const hasMore = years.length > INITIAL_PAGE_SIZE && !showAll;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 sm:px-6">
+    <section className="rounded-3xl border border-brand-100/80 bg-white shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100/70 px-5 py-4 sm:px-6">
         <div>
-          <h2 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700">
+            Financial Summary
+          </div>
+          <h2 className="mt-1 font-display text-base font-bold tracking-tight text-brand-950 sm:text-lg">
             Year-by-year financial summary
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             Normalized figures in{' '}
-            <span className="font-medium text-slate-700">
+            <span className="font-semibold text-brand-800">
               {unit === 'crores' ? '₹ crores' : '₹ lakhs'}
             </span>{' '}
             alongside original reported values and units.
           </p>
         </div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 tabular-nums">
+        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-800 ring-1 ring-brand-100 tabular-nums">
           {years.length} financial year{years.length === 1 ? '' : 's'}
         </span>
       </div>
@@ -57,7 +60,7 @@ export function FinancialTable({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-brand-100 bg-brand-50/50 text-[11px] font-semibold uppercase tracking-wide text-brand-800/80">
               <th className="py-3 pl-6 pr-3">FY</th>
               <th className="px-3 py-3">Filing</th>
               <th className="px-3 py-3 text-right">Original (Rev / Profit)</th>
@@ -69,7 +72,7 @@ export function FinancialTable({
               <th className="py-3 pl-3 pr-6 text-right">Flags</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-brand-50">
             {visibleYears.map((fy, idx) => {
               const isMissing = fy.status === 'missing';
               const isAnomaly = anomalousYears.has(fy.financialYear);
@@ -113,20 +116,20 @@ export function FinancialTable({
               return (
                 <Fragment key={fy.financialYear}>
                   <tr
-                    className={`transition-colors hover:bg-slate-50/80 ${
+                    className={`transition-colors hover:bg-brand-50/40 ${
                       isAnomaly ? 'bg-red-50/40 hover:bg-red-50/70' : ''
                     }`}
                   >
-                    <td className="py-3.5 pl-6 pr-3 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 pl-6 pr-3 font-semibold text-brand-950 tabular-nums whitespace-nowrap">
                       {fy.financialYear}
                     </td>
                     <td className="px-3 py-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[11px] font-medium text-slate-800">
+                        <span className="font-mono text-[11px] font-medium text-brand-900">
                           {fy.activeFilingId}
                         </span>
                         {fy.isRevised && (
-                          <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
+                          <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
                             Revised
                           </span>
                         )}
@@ -136,7 +139,7 @@ export function FinancialTable({
                             onClick={() =>
                               setExpandedFy(isExpanded ? null : fy.financialYear)
                             }
-                            className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-200"
+                            className="inline-flex items-center gap-0.5 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700 hover:bg-brand-100"
                             title="Compare with superseded filing"
                           >
                             <History className="h-3 w-3" aria-hidden="true" />
@@ -162,7 +165,7 @@ export function FinancialTable({
                     </td>
                     <td
                       className={`px-3 py-3.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                        isAnomaly ? 'text-red-800' : 'text-slate-900'
+                        isAnomaly ? 'text-red-800' : 'text-brand-950'
                       }`}
                     >
                       {formatMoney(fy.revenueLakhs, unit)}
@@ -171,7 +174,7 @@ export function FinancialTable({
                       className={`px-3 py-3.5 text-right font-semibold tabular-nums whitespace-nowrap ${
                         fy.profitLakhs !== null && fy.profitLakhs < 0
                           ? 'text-red-700'
-                          : 'text-emerald-700'
+                          : 'text-brand-700'
                       }`}
                     >
                       {formatMoney(fy.profitLakhs, unit)}
@@ -193,7 +196,7 @@ export function FinancialTable({
                             prevYear && anomalousYears.has(prevYear.financialYear)
                               ? 'text-amber-700 font-medium'
                               : fy.yoyRevenueChangePct >= 0
-                                ? 'text-emerald-700 font-medium'
+                                ? 'text-brand-700 font-medium'
                                 : 'text-red-700 font-medium'
                           }
                         >
@@ -205,7 +208,7 @@ export function FinancialTable({
                     </td>
                     <td className="px-3 py-3.5 whitespace-nowrap">
                       {fy.hasAnnualReturn ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-800 tabular-nums">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-800 ring-1 ring-brand-100 tabular-nums">
                           {fy.annualReturnFilingId} · {fy.shareholders ?? '?'} sh
                         </span>
                       ) : (
@@ -248,21 +251,21 @@ export function FinancialTable({
 
                   {/* Expandable superseded comparison row */}
                   {isExpanded && hasSuperseded && (
-                    <tr className="bg-blue-50/40">
+                    <tr className="bg-brand-50/50">
                       <td colSpan={9} className="px-6 py-3">
                         <div className="space-y-1.5 text-xs">
-                          <p className="font-semibold text-blue-900">
+                          <p className="font-semibold text-brand-900">
                             Revision audit trail for FY {fy.financialYear}
                           </p>
                           {fy.supersededFilings.map((old) => (
                             <div
                               key={`${old.id}-${old.rawIndex}`}
-                              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-blue-200/70 bg-white px-3 py-2 text-slate-600 tabular-nums"
+                              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-brand-200/70 bg-white px-3 py-2 text-slate-600 tabular-nums"
                             >
                               <span className="font-mono text-[11px] font-medium text-slate-500 line-through">
                                 {old.id}
                               </span>
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                              <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700">
                                 Superseded
                               </span>
                               <span>
@@ -271,14 +274,14 @@ export function FinancialTable({
                               <span>
                                 Rev: <strong>{formatMoney(old.revenueLakhs, unit)}</strong>{' '}
                                 →{' '}
-                                <strong className="text-blue-800">
+                                <strong className="text-brand-800">
                                   {formatMoney(fy.revenueLakhs, unit)}
                                 </strong>
                               </span>
                               <span>
                                 Profit: <strong>{formatMoney(old.profitLakhs, unit)}</strong>{' '}
                                 →{' '}
-                                <strong className="text-blue-800">
+                                <strong className="text-brand-800">
                                   {formatMoney(fy.profitLakhs, unit)}
                                 </strong>
                               </span>
@@ -296,7 +299,7 @@ export function FinancialTable({
       </div>
 
       {/* Mobile stacked cards */}
-      <div className="divide-y divide-slate-100 md:hidden">
+      <div className="divide-y divide-brand-50 md:hidden">
         {visibleYears.map((fy, idx) => {
           const isMissing = fy.status === 'missing';
           const isAnomaly = anomalousYears.has(fy.financialYear);
@@ -329,14 +332,14 @@ export function FinancialTable({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-display text-sm font-bold text-slate-900 tabular-nums">
+                    <span className="font-display text-sm font-bold text-brand-950 tabular-nums">
                       FY {fy.financialYear}
                     </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700">
+                    <span className="rounded bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-brand-800 ring-1 ring-brand-100">
                       {fy.activeFilingId}
                     </span>
                     {fy.isRevised && (
-                      <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
+                      <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
                         Revised
                       </span>
                     )}
@@ -357,7 +360,7 @@ export function FinancialTable({
                   <button
                     type="button"
                     onClick={() => setExpandedFy(isExpanded ? null : fy.financialYear)}
-                    className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-600"
+                    className="rounded-lg bg-brand-50 px-2 py-1 text-[10px] font-medium text-brand-700 ring-1 ring-brand-100"
                   >
                     {isExpanded ? 'Hide prev' : 'Compare'}
                   </button>
@@ -367,7 +370,7 @@ export function FinancialTable({
               <div className="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums">
                 <div>
                   <span className="block text-[10px] text-slate-400">Revenue</span>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-brand-950">
                     {formatMoney(fy.revenueLakhs, unit)}
                   </span>
                 </div>
@@ -377,7 +380,7 @@ export function FinancialTable({
                     className={`font-semibold ${
                       fy.profitLakhs !== null && fy.profitLakhs < 0
                         ? 'text-red-700'
-                        : 'text-emerald-700'
+                        : 'text-brand-700'
                     }`}
                   >
                     {formatMoney(fy.profitLakhs, unit)}
@@ -401,7 +404,7 @@ export function FinancialTable({
               </p>
 
               {isExpanded && fy.supersededFilings.length > 0 && (
-                <div className="mt-2.5 space-y-1 rounded-lg border border-blue-200 bg-blue-50/50 p-2.5 text-[11px] text-slate-700 tabular-nums">
+                <div className="mt-2.5 space-y-1 rounded-lg border border-brand-200 bg-brand-50/50 p-2.5 text-[11px] text-slate-700 tabular-nums">
                   {fy.supersededFilings.map((old) => (
                     <div key={old.id}>
                       Prev <span className="font-mono">{old.id}</span>:{' '}
@@ -417,11 +420,11 @@ export function FinancialTable({
       </div>
 
       {hasMore && (
-        <div className="border-t border-slate-100 px-5 py-3 text-center">
+        <div className="border-t border-brand-100/70 px-5 py-3 text-center">
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className="text-xs font-semibold text-blue-700 hover:underline"
+            className="text-xs font-semibold text-brand-700 hover:underline"
           >
             Show all {years.length} financial years
           </button>

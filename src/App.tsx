@@ -3,6 +3,7 @@ import { processFilings } from './lib/index.js';
 import { Header } from './components/Header.tsx';
 import { HeroSummary } from './components/HeroSummary.tsx';
 import { FinancialCharts } from './components/FinancialCharts.tsx';
+import { OverviewInsightsSection } from './components/OverviewInsightsSection.tsx';
 import { FinancialTable } from './components/FinancialTable.tsx';
 import {
   DataQualitySection,
@@ -10,6 +11,7 @@ import {
 } from './components/DataQualitySection.tsx';
 import { TimelineSection } from './components/TimelineSection.tsx';
 import { PeopleCapitalLoans } from './components/PeopleCapitalLoans.tsx';
+import { MethodologySection } from './components/MethodologySection.tsx';
 import { InputDrawer } from './components/InputDrawer.tsx';
 import { EmptyFilingsPanel, ErrorStatePanel } from './components/StatePanels.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -68,7 +70,7 @@ export default function App() {
   const hasFilings = result.ok && result.rawFilings.length > 0;
 
   return (
-    <div id="top" className="min-h-screen bg-slate-50 text-slate-900">
+    <div id="top" className="min-h-screen bg-canvas text-slate-900">
       <Header
         activeLabel={activeLabel}
         isDefaultSample={isDefaultSample}
@@ -95,7 +97,6 @@ export default function App() {
           <>
             <HeroSummary
               result={result}
-              unit={unit}
               onJumpToFinding={handleJumpToFinding}
             />
 
@@ -107,6 +108,11 @@ export default function App() {
               onToggleReferenceScale={() =>
                 setShowReferenceScale((prev) => !prev)
               }
+              onJumpToFinding={handleJumpToFinding}
+            />
+
+            <OverviewInsightsSection
+              result={result}
               onJumpToFinding={handleJumpToFinding}
             />
 
@@ -123,13 +129,15 @@ export default function App() {
               onFilterChange={setQualityFilter}
             />
 
+            <TimelineSection result={result} unit={unit} />
+
             <PeopleCapitalLoans
               result={result}
               unit={unit}
               onJumpToFinding={handleJumpToFinding}
             />
 
-            <TimelineSection result={result} unit={unit} />
+            <MethodologySection result={result} />
           </>
         )}
       </main>

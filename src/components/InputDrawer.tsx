@@ -67,16 +67,16 @@ export function InputDrawer({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-brand-950/45 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Drawer panel */}
       <div className="relative z-10 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-brand-100 px-5 py-4">
           <div>
-            <h2 className="font-display text-base font-bold text-slate-900">
+            <h2 className="font-display text-base font-bold text-brand-950">
               Load or test filings JSON
             </h2>
             <p className="text-xs text-slate-500">
@@ -86,7 +86,7 @@ export function InputDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-900"
             aria-label="Close panel"
           >
             <X className="h-5 w-5" />
@@ -106,10 +106,10 @@ export function InputDrawer({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center transition-colors hover:border-blue-400 hover:bg-blue-50/40"
+              className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50/40 px-4 py-5 text-center transition-colors hover:border-brand-400 hover:bg-brand-50"
             >
-              <Upload className="h-5 w-5 text-blue-700" aria-hidden="true" />
-              <span className="mt-2 text-xs font-semibold text-slate-800">
+              <Upload className="h-5 w-5 text-brand-700" aria-hidden="true" />
+              <span className="mt-2 text-xs font-semibold text-brand-950">
                 Choose a `.json` filings file
               </span>
               <span className="mt-0.5 text-[11px] text-slate-500">
@@ -141,9 +141,9 @@ export function InputDrawer({
                     );
                     onClose();
                   }}
-                  className="rounded-xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/40"
+                  className="rounded-xl border border-brand-100 bg-white p-3 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/50"
                 >
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-semibold text-brand-950">
                     {preset.label}
                   </p>
                   <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
@@ -178,16 +178,16 @@ export function InputDrawer({
               spellCheck={false}
               rows={9}
               placeholder='{ "company": "Example Co", "filings": [ ... ] }'
-              className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+              className="mt-2 w-full rounded-xl border border-brand-900 bg-brand-950 p-3 font-mono text-[11px] leading-relaxed text-brand-50 placeholder:text-brand-200/40 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+        <div className="flex items-center justify-end gap-2 border-t border-brand-100 bg-brand-50/50 px-5 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-brand-200 bg-white px-4 py-2 text-xs font-medium text-brand-800 hover:bg-brand-50"
           >
             Cancel
           </button>
@@ -197,7 +197,7 @@ export function InputDrawer({
               onApplyJson(draft, 'Custom JSON input', false);
               onClose();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-800 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-900"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-800 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-900"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             Analyze JSON
