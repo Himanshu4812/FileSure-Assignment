@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-web/
+
+# Local environment & logs
+.env
+.env.*
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# Deployment tooling
+.vercel/
+.netlify/
+
+# TypeScript / test artifacts
+*.tsbuildinfo
+coverage/
