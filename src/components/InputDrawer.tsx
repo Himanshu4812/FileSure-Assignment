@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Play, Upload, X } from 'lucide-react';
 import { SAMPLE_PRESETS } from '../utils/storyFormat.js';
 
@@ -17,12 +17,14 @@ export function InputDrawer({
 }: InputDrawerProps) {
   const [draft, setDraft] = useState(currentJson);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setDraft(currentJson);
       setUploadError(null);
+      setIsDragging(false);
     }
   }, [open, currentJson]);
 
@@ -37,9 +39,7 @@ export function InputDrawer({
 
   if (!open) return null;
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const readFile = (file: File) => {
     if (file.size > 10 * 1024 * 1024) {
       setUploadError('File is larger than 10 MB.');
       return;
@@ -55,46 +55,59 @@ export function InputDrawer({
       setUploadError('Could not read the selected file.');
     };
     reader.readAsText(file);
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    readFile(file);
     e.target.value = '';
+  };
+
+  const handleDrop = (e: DragEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) readFile(file);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-[130] flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label="Load filings JSON"
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-brand-950/45 backdrop-blur-[2px]"
+        className="drawer-scrim fixed inset-0 bg-deep/60 backdrop-blur-[4px]"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Drawer panel */}
-      <div className="relative z-10 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-brand-100 px-5 py-4">
+      <div className="drawer-panel relative z-10 flex h-full w-full max-w-[620px] flex-col bg-paper text-ink shadow-[-40px_0_90px_rgba(23,10,43,0.45)]">
+        <div className="flex items-start gap-4 border-b border-line px-6 py-6 sm:px-7">
           <div>
-            <h2 className="font-display text-base font-bold text-brand-950">
+            <h2 className="font-display text-2xl font-medium leading-tight text-ink sm:text-[28px]">
               Load or test filings JSON
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
               Upload a file, paste JSON, or try an edge-case preset.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-900"
+            className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line text-ink transition-all duration-300 hover:rotate-90 hover:border-orchid hover:text-orchid"
             aria-label="Close panel"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-5">
-          {/* File upload */}
+        <div className="flex-1 space-y-7 overflow-y-auto px-6 py-6 sm:px-7">
+          {/* File upload dropzone */}
           <div>
             <input
               ref={fileInputRef}
@@ -106,18 +119,28 @@ export function InputDrawer({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50/40 px-4 py-5 text-center transition-colors hover:border-brand-400 hover:bg-brand-50"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-all duration-300 hover:-translate-y-0.5 hover:border-orchid hover:shadow-[0_18px_36px_-20px_rgba(23,10,43,0.45)] ${
+                isDragging
+                  ? 'border-orchid bg-mint/45'
+                  : 'border-plum/45 bg-canvas'
+              }`}
             >
-              <Upload className="h-5 w-5 text-brand-700" aria-hidden="true" />
-              <span className="mt-2 text-xs font-semibold text-brand-950">
-                Choose a `.json` filings file
+              <Upload className="h-6 w-6 text-orchid" aria-hidden="true" />
+              <span className="mt-3 font-display text-lg font-medium text-ink">
+                Drop or choose a <code className="font-mono text-sm">.json</code> filings file
               </span>
-              <span className="mt-0.5 text-[11px] text-slate-500">
-                Processed completely in your browser — nothing is uploaded anywhere.
+              <span className="mt-1.5 text-xs text-ink-muted">
+                Processed completely in your browser — nothing leaves your device.
               </span>
             </button>
             {uploadError && (
-              <p className="mt-1.5 text-xs font-medium text-red-700">
+              <p className="mt-2 rounded-xl border border-alert/35 bg-alert/10 px-4 py-2.5 text-xs font-semibold text-alert">
                 {uploadError}
               </p>
             )}
@@ -125,10 +148,10 @@ export function InputDrawer({
 
           {/* Edge-case presets */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.24em] text-orchid">
               Quick test presets
             </h3>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {SAMPLE_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
@@ -141,12 +164,12 @@ export function InputDrawer({
                     );
                     onClose();
                   }}
-                  className="rounded-xl border border-brand-100 bg-white p-3 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/50"
+                  className="rounded-2xl border-[1.5px] border-line bg-canvas p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-orchid hover:shadow-[0_18px_36px_-20px_rgba(23,10,43,0.45)]"
                 >
-                  <p className="text-xs font-semibold text-brand-950">
+                  <p className="font-display text-base font-medium leading-snug text-ink">
                     {preset.label}
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
                     {preset.description}
                   </p>
                 </button>
@@ -159,14 +182,14 @@ export function InputDrawer({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="json-paste-area"
-                className="text-xs font-semibold uppercase tracking-wider text-slate-500"
+                className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.24em] text-orchid"
               >
                 Or paste JSON directly
               </label>
               <button
                 type="button"
                 onClick={() => setDraft('')}
-                className="text-[11px] font-medium text-slate-500 hover:text-red-700"
+                className="min-h-[44px] px-2 text-xs font-bold text-orchid hover:underline"
               >
                 Clear
               </button>
@@ -178,16 +201,16 @@ export function InputDrawer({
               spellCheck={false}
               rows={9}
               placeholder='{ "company": "Example Co", "filings": [ ... ] }'
-              className="mt-2 w-full rounded-xl border border-brand-900 bg-brand-950 p-3 font-mono text-[11px] leading-relaxed text-brand-50 placeholder:text-brand-200/40 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="mt-2 w-full resize-y rounded-2xl border-0 bg-deep p-5 font-mono text-xs leading-relaxed text-[#e6dcf5] placeholder:text-[#e6dcf5]/40 outline-none focus:shadow-[0_0_0_4px_rgba(139,61,206,0.35)]"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-brand-100 bg-brand-50/50 px-5 py-3.5">
+        <div className="flex items-center justify-end gap-3 border-t border-line bg-paper px-6 py-4 sm:px-7">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-brand-200 bg-white px-4 py-2 text-xs font-medium text-brand-800 hover:bg-brand-50"
+            className="min-h-[44px] rounded-full border-[1.5px] border-ink bg-transparent px-6 text-xs font-bold uppercase tracking-[0.06em] text-ink transition-transform hover:-translate-y-0.5"
           >
             Cancel
           </button>
@@ -197,7 +220,7 @@ export function InputDrawer({
               onApplyJson(draft, 'Custom JSON input', false);
               onClose();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-800 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-900"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-orchid px-6 text-xs font-bold uppercase tracking-[0.06em] text-white shadow-[0_10px_24px_-10px_rgba(139,61,206,0.65)] transition-all hover:-translate-y-0.5 hover:bg-deep"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             Analyze JSON

@@ -14,46 +14,46 @@ export function ErrorStatePanel({
   return (
     <section
       aria-live="polite"
-      className="mx-auto my-12 max-w-2xl rounded-3xl border border-red-200 bg-white p-6 shadow-xs sm:p-8"
+      className="mx-auto my-12 max-w-2xl rounded-2xl border border-alert/35 border-l-4 border-l-alert bg-paper p-6 shadow-[0_24px_48px_-24px_rgba(23,10,43,0.3)] sm:p-8"
     >
       <div className="flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-alert/15 text-alert">
           <AlertOctagon className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-red-700">
+          <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-alert">
             Could not read filings input
           </p>
-          <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-brand-950 sm:text-2xl">
+          <h1 className="mt-1.5 font-display text-2xl font-medium tracking-tight text-ink sm:text-3xl">
             No company story generated
           </h1>
-          <p className="mt-2 rounded-lg border border-red-100 bg-red-50/70 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-red-900 break-words">
+          <p className="mt-3 rounded-xl border border-alert/30 bg-alert/8 px-4 py-3 font-mono text-xs leading-relaxed text-alert break-words">
             {message}
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
             Rather than guessing or showing partial numbers, processing stopped
             cleanly. Provide a valid JSON object containing a{' '}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">
+            <code className="rounded bg-paper-mid px-1.5 py-0.5 font-mono text-xs text-ink">
               &quot;filings&quot;
             </code>{' '}
             array, or restore the sample dataset.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
+          <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={onRestoreSample}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-orchid px-5 text-xs font-bold uppercase tracking-[0.06em] text-white transition-all hover:bg-deep"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Restore sample company
+              Restore sample
             </button>
             <button
               type="button"
               onClick={onOpenDrawer}
-              className="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-white px-4 py-2 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-[1.5px] border-ink bg-transparent px-5 text-xs font-bold uppercase tracking-[0.06em] text-ink transition-all hover:bg-ink hover:text-canvas"
             >
               <Database className="h-4 w-4" aria-hidden="true" />
-              Edit or upload JSON
+              Edit JSON
             </button>
           </div>
         </div>
@@ -78,41 +78,41 @@ export function EmptyFilingsPanel({
   return (
     <section
       aria-live="polite"
-      className="mx-auto my-12 max-w-2xl rounded-3xl border border-brand-100 bg-white p-6 shadow-xs sm:p-8"
+      className="mx-auto my-12 max-w-2xl rounded-2xl border border-line bg-paper p-6 shadow-[0_24px_48px_-24px_rgba(23,10,43,0.25)] sm:p-8"
     >
       <div className="flex flex-col items-center text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-mint text-plum">
           <FolderOpen className="h-6 w-6" aria-hidden="true" />
         </span>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-brand-700">
+        <p className="mt-4 font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-orchid">
           Valid payload · 0 filings
         </p>
-        <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-brand-950 break-words sm:text-2xl">
+        <h1 className="mt-2 font-display text-2xl font-medium leading-snug tracking-tight text-ink break-words sm:text-3xl">
           {companyName}
         </h1>
-        <p className="mt-2.5 max-w-md text-sm leading-relaxed text-slate-600">
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-muted">
           No MCA filings have been recorded in this file yet. Once Accounts,
           Annual returns, or corporate event records are added, the year-by-year
           story, charts, and quality checks will appear here automatically.
         </p>
         {sourceNote && (
-          <p className="mt-2 text-xs italic text-slate-400">
+          <p className="mt-2 text-xs italic text-ink-subtle">
             Note: {sourceNote}
           </p>
         )}
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={onRestoreSample}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-900"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-orchid px-5 text-xs font-bold uppercase tracking-[0.06em] text-white transition-all hover:bg-deep"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Load sample company
+            Load sample
           </button>
           <button
             type="button"
             onClick={onOpenDrawer}
-            className="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-white px-4 py-2 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-[1.5px] border-ink bg-transparent px-5 text-xs font-bold uppercase tracking-[0.06em] text-ink transition-all hover:bg-ink hover:text-canvas"
           >
             <Database className="h-4 w-4" aria-hidden="true" />
             Try another JSON

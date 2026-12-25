@@ -1,11 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  BarChart3,
-  Eye,
-  EyeOff,
-  TrendingUp,
-} from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import type { FinancialYearSummary, ProcessedFilingsResult } from '../lib/index.js';
 import {
   findAnomalousYears,
@@ -15,6 +9,7 @@ import {
   getUnverifiedScaleReference,
   type DisplayUnit,
 } from '../utils/storyFormat.js';
+import { ChapterHeader } from './RedesignPrimitives.tsx';
 
 type ChartMode = 'revenue_profit' | 'profit_margin';
 type TrendMetric = 'revenue' | 'profit';
@@ -26,6 +21,8 @@ interface FinancialChartsProps {
   showReferenceScale: boolean;
   onToggleReferenceScale: () => void;
   onJumpToFinding: (findingId: string) => void;
+  selectedYear?: string | null;
+  onSelectYear?: (fy: string | null) => void;
 }
 
 interface ChartPoint {
@@ -100,11 +97,8 @@ function buildAreaPaths(points: ChartPoint[], zeroY: number): AreaPaths {
     const d = `M ${first.x.toFixed(2)} ${zeroY.toFixed(2)} ${pts
       .map((p) => `L ${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
       .join(' ')} L ${last.x.toFixed(2)} ${zeroY.toFixed(2)} Z`;
-    if (sign > 0) {
-      positive += ` ${d}`;
-    } else {
-      negative += ` ${d}`;
-    }
+    if (sign > 0) positive += ` ${d}`;
+    else negative += ` ${d}`;
   };
 
   for (const point of points) {
@@ -142,8 +136,8 @@ interface TrendChartProps {
   metric: TrendMetric;
   years: FinancialYearSummary[];
   unit: DisplayUnit;
-  hoveredIdx: number | null;
-  onHoverIdx: (idx: number | null) => void;
+  activeIdx: number | null;
+  onActiveIdx: (idx: number | null) => void;
   anomalousYears: Set<string>;
   referenceScaleMap: Map<
     string,
@@ -156,8 +150,8 @@ function TrendChart({
   metric,
   years,
   unit,
-  hoveredIdx,
-  onHoverIdx,
+  activeIdx,
+  onActiveIdx,
   anomalousYears,
   referenceScaleMap,
   showReferenceScale,
@@ -185,11 +179,11 @@ function TrendChart({
   }, []);
 
   const isCompact = width < 420;
-  const svgHeight = isCompact ? 200 : 224;
-  const padTop = 24;
-  const padRight = 14;
-  const padBottom = 32;
-  const padLeft = width < 360 ? 46 : 52;
+  const svgHeight = isCompact ? 220 : 252;
+  const padTop = 26;
+  const padRight = 16;
+  const padBottom = 34;
+  const padLeft = width < 360 ? 50 : 58;
   const plotW = Math.max(120, width - padLeft - padRight);
   const plotH = svgHeight - padTop - padBottom;
   const slotW = plotW / Math.max(1, years.length);
@@ -280,307 +274,298 @@ function TrendChart({
     return `${sign}₹${digits}${suffix}`;
   };
 
-  const title = metric === 'revenue' ? 'Revenue Trend' : 'Profit Trend';
-  const subtitle =
-    metric === 'revenue'
-      ? 'Reported revenue normalized to a common unit'
-      : 'Reported net profit and loss by financial year';
-  const lineColor = metric === 'revenue' ? '#17664d' : '#059669';
-  const dotColor = metric === 'revenue' ? '#12523f' : '#059669';
-  const labelStep = slotW < 31 ? 2 : 1;
+  const lineColor = metric === 'revenue' ? '#b983e6' : '#c4b5fd';
+  const labelStep = slotW < 34 ? 2 : 1;
 
   return (
     <div
       ref={wrapperRef}
-      className="min-w-0 w-full max-w-full overflow-hidden rounded-2xl border border-brand-100/70 bg-brand-50/25 p-3 sm:p-4"
+      className="min-w-0 w-full overflow-hidden border-t border-b border-white/20 py-4 chart-flash"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span
-              className={`h-2.5 w-2.5 shrink-0 rounded-sm ${
-                metric === 'revenue' ? 'bg-brand-700' : 'bg-emerald-600'
-              }`}
-              aria-hidden="true"
-            />
-            <h3 className="font-display text-sm font-bold tracking-tight text-brand-950">
-              {title}
-            </h3>
-          </div>
-          <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-            {subtitle}
-          </p>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-canvas/80">
+          <span
+            className="inline-block h-[3px] w-5 rounded-full"
+            style={{ backgroundColor: lineColor }}
+            aria-hidden="true"
+          />
+          <span>{metric === 'revenue' ? 'Revenue' : 'Profit & Loss'}</span>
         </div>
-        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-brand-700 ring-1 ring-brand-100">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-canvas/60">
           {unit === 'crores' ? '₹ Crores' : '₹ Lakhs'}
         </span>
       </div>
 
-      <div className="mt-2 overflow-hidden">
-        <svg
-          width={width}
-          height={svgHeight}
-          viewBox={`0 0 ${width} ${svgHeight}`}
-          role="img"
-          aria-label={`${title} line chart of normalized annual ${metric === 'revenue' ? 'revenue' : 'profit and loss'}`}
-          className="block h-auto w-full max-w-full select-none"
-          onMouseLeave={() => onHoverIdx(null)}
-        >
-          <defs>
-            <linearGradient id={`${gradientId}-pos`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={lineColor} stopOpacity="0.24" />
-              <stop offset="100%" stopColor={lineColor} stopOpacity="0.02" />
-            </linearGradient>
-            <linearGradient id={`${gradientId}-neg`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#dc2626" stopOpacity="0.05" />
-              <stop offset="100%" stopColor="#dc2626" stopOpacity="0.22" />
-            </linearGradient>
-            <pattern
-              id={missingPatternId}
-              width="6"
-              height="6"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="6"
-                stroke="#f59e0b"
-                strokeWidth="1.5"
-                strokeOpacity="0.35"
-              />
-            </pattern>
-          </defs>
-
-          {ticks.map((tick, i) => {
-            const y = yOf(tick);
-            const isZero = Math.abs(tick) < 1e-6;
-            const hideCrampedLabel =
-              !isZero && min < 0 && max > 0 && Math.abs(y - zeroY) < 12;
-            return (
-              <g key={i}>
-                <line
-                  x1={padLeft}
-                  y1={y}
-                  x2={width - padRight}
-                  y2={y}
-                  stroke={isZero ? '#94a3b8' : '#e2e8f0'}
-                  strokeWidth={isZero ? 1.2 : 1}
-                  strokeDasharray={isZero ? undefined : '3 3'}
-                />
-                {!hideCrampedLabel && (
-                  <text
-                    x={padLeft - 6}
-                    y={y + 3.5}
-                    textAnchor="end"
-                    className={`text-[9.5px] tabular-nums ${
-                      isZero
-                        ? 'fill-slate-700 font-semibold'
-                        : 'fill-slate-500'
-                    }`}
-                  >
-                    {formatAxisTick(tick)}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          {positiveArea && (
-            <path d={positiveArea} fill={`url(#${gradientId}-pos)`} />
-          )}
-          {metric === 'profit' && negativeArea && (
-            <path d={negativeArea} fill={`url(#${gradientId}-neg)`} />
-          )}
-
-          {linePath && (
-            <path
-              d={linePath}
-              fill="none"
-              stroke={lineColor}
-              strokeWidth={2.4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+      <svg
+        width={width}
+        height={svgHeight}
+        viewBox={`0 0 ${width} ${svgHeight}`}
+        role="img"
+        aria-label={`${metric === 'revenue' ? 'Revenue' : 'Profit and loss'} trend line chart`}
+        className="block h-auto w-full max-w-full select-none overflow-visible"
+      >
+        <defs>
+          <linearGradient id={`${gradientId}-pos`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={lineColor} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={lineColor} stopOpacity="0.01" />
+          </linearGradient>
+          <linearGradient id={`${gradientId}-neg`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ff7a5c" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="#ff7a5c" stopOpacity="0.28" />
+          </linearGradient>
+          <pattern
+            id={missingPatternId}
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="8"
+              stroke="rgba(242,234,216,0.28)"
+              strokeWidth="2"
             />
-          )}
+          </pattern>
+        </defs>
 
-          {years.map((fy, idx) => {
-            const slotLeft = padLeft + slotW * idx;
-            const centerX = xOf(idx);
-            const isHovered = hoveredIdx === idx;
-            const isAnomaly = anomalousYears.has(fy.financialYear);
-            const point = pointByIndex.get(idx) ?? null;
-            const reference = referenceScaleMap.get(fy.financialYear);
-            const refValue = reference
-              ? metric === 'revenue'
-                ? reference.revenueLakhs
-                : reference.profitLakhs
-              : null;
-            const showXLabel =
-              idx % labelStep === 0 ||
-              idx === years.length - 1 ||
-              isHovered;
+        {ticks.map((tick, i) => {
+          const y = yOf(tick);
+          const isZero = Math.abs(tick) < 1e-6;
+          const hideCrampedLabel =
+            !isZero && min < 0 && max > 0 && Math.abs(y - zeroY) < 12;
+          return (
+            <g key={i}>
+              <line
+                x1={padLeft}
+                y1={y}
+                x2={width - padRight}
+                y2={y}
+                stroke={
+                  isZero
+                    ? 'rgba(242,234,216,0.4)'
+                    : 'rgba(242,234,216,0.12)'
+                }
+                strokeWidth={isZero ? 1.2 : 1}
+                strokeDasharray={isZero ? undefined : '2 5'}
+              />
+              {!hideCrampedLabel && (
+                <text
+                  x={padLeft - 8}
+                  y={y + 3.5}
+                  textAnchor="end"
+                  className="font-mono text-[10px] tabular-nums"
+                  fill={isZero ? '#f2ead8' : 'rgba(242,234,216,0.58)'}
+                >
+                  {formatAxisTick(tick)}
+                </text>
+              )}
+            </g>
+          );
+        })}
 
-            return (
-              <g
-                key={fy.financialYear}
-                className="cursor-pointer"
-                onMouseEnter={() => onHoverIdx(idx)}
-                onClick={() => onHoverIdx(isHovered ? null : idx)}
-              >
-                {isHovered && (
+        {activeIdx !== null && (
+          <line
+            x1={xOf(activeIdx)}
+            y1={padTop}
+            x2={xOf(activeIdx)}
+            y2={svgHeight - padBottom}
+            className="chart-crosshair"
+          />
+        )}
+
+        {positiveArea && (
+          <path
+            d={positiveArea}
+            fill={`url(#${gradientId}-pos)`}
+            className="chart-area"
+          />
+        )}
+        {metric === 'profit' && negativeArea && (
+          <path
+            d={negativeArea}
+            fill={`url(#${gradientId}-neg)`}
+            className="chart-area"
+          />
+        )}
+
+        {linePath && (
+          <path
+            d={linePath}
+            fill="none"
+            stroke={lineColor}
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            pathLength={1}
+            className="chart-line"
+            style={{
+              filter: `drop-shadow(0 6px 14px ${
+                metric === 'revenue'
+                  ? 'rgba(185,131,230,0.35)'
+                  : 'rgba(196,181,253,0.35)'
+              })`,
+            }}
+          />
+        )}
+
+        {years.map((fy, idx) => {
+          const slotLeft = padLeft + slotW * idx;
+          const centerX = xOf(idx);
+          const isActive = activeIdx === idx;
+          const isAnomaly = anomalousYears.has(fy.financialYear);
+          const point = pointByIndex.get(idx) ?? null;
+          const reference = referenceScaleMap.get(fy.financialYear);
+          const refValue = reference
+            ? metric === 'revenue'
+              ? reference.revenueLakhs
+              : reference.profitLakhs
+            : null;
+          const showXLabel =
+            idx % labelStep === 0 || idx === years.length - 1 || isActive;
+
+          return (
+            <g
+              key={fy.financialYear}
+              className="cursor-pointer"
+              onMouseEnter={() => onActiveIdx(idx)}
+              onClick={() => onActiveIdx(idx)}
+            >
+              {fy.status === 'missing' && (
+                <>
                   <rect
-                    x={slotLeft + 1}
-                    y={padTop - 5}
-                    width={Math.max(2, slotW - 2)}
-                    height={plotH + 10}
-                    rx={6}
-                    fill="rgba(18, 82, 63, 0.06)"
+                    x={slotLeft + Math.min(4, slotW * 0.14)}
+                    y={padTop}
+                    width={Math.max(8, slotW - Math.min(8, slotW * 0.28))}
+                    height={plotH}
+                    rx={4}
+                    fill={`url(#${missingPatternId})`}
+                    stroke="rgba(242,234,216,0.35)"
+                    strokeDasharray="4 3"
+                    className="void-shimmer"
                   />
-                )}
+                  <text
+                    x={centerX}
+                    y={padTop + 14}
+                    textAnchor="middle"
+                    className="font-mono text-[8.5px] uppercase tracking-[0.14em]"
+                    fill="rgba(242,234,216,0.72)"
+                  >
+                    No filing
+                  </text>
+                </>
+              )}
 
-                {fy.status === 'missing' && (
+              {showReferenceScale &&
+                refValue !== null &&
+                refValue !== undefined && (
                   <>
-                    <rect
-                      x={slotLeft + Math.min(4, slotW * 0.12)}
-                      y={padTop}
-                      width={Math.max(8, slotW - Math.min(8, slotW * 0.24))}
-                      height={plotH}
-                      rx={5}
-                      fill={`url(#${missingPatternId})`}
-                      stroke="#f59e0b"
-                      strokeOpacity="0.55"
+                    <line
+                      x1={centerX}
+                      y1={zeroY}
+                      x2={centerX}
+                      y2={yOf(refValue)}
+                      stroke="#ffb38a"
+                      strokeWidth={1.6}
                       strokeDasharray="4 3"
                     />
-                    <text
-                      x={centerX}
-                      y={zeroY - 8}
-                      textAnchor="middle"
-                      className="fill-amber-800 text-[8px] font-semibold"
-                    >
-                      Missing
-                    </text>
+                    <circle
+                      cx={centerX}
+                      cy={yOf(refValue)}
+                      r={4.5}
+                      fill="#ff9d7a"
+                      stroke="#170a2b"
+                      strokeWidth={1.5}
+                    />
                   </>
                 )}
 
-                {showReferenceScale &&
-                  refValue !== null &&
-                  refValue !== undefined && (
-                    <>
-                      <line
-                        x1={centerX}
-                        y1={zeroY}
-                        x2={centerX}
-                        y2={yOf(refValue)}
-                        stroke="#d97706"
-                        strokeWidth={1.4}
-                        strokeDasharray="4 3"
-                      />
-                      <circle
-                        cx={centerX}
-                        cy={yOf(refValue)}
-                        r={4.5}
-                        fill="#fffbeb"
-                        stroke="#d97706"
-                        strokeWidth={1.4}
-                        strokeDasharray="3 2"
-                      />
-                    </>
-                  )}
-
-                {point && (
-                  <>
-                    {isAnomaly && (
-                      <circle
-                        cx={point.x}
-                        cy={point.y}
-                        r={7}
-                        fill="none"
-                        stroke="#dc2626"
-                        strokeWidth={1.5}
-                      />
-                    )}
+              {point && (
+                <>
+                  {isAnomaly && (
                     <circle
                       cx={point.x}
                       cy={point.y}
-                      r={isHovered ? 4.6 : 3.2}
-                      fill={
-                        metric === 'profit' && point.value < 0
-                          ? '#dc2626'
-                          : isAnomaly
-                            ? '#b91c1c'
-                            : dotColor
-                      }
-                      stroke="#ffffff"
-                      strokeWidth={1.6}
+                      r={8}
+                      fill="none"
+                      stroke="#ff5c39"
+                      strokeWidth={2}
+                      className="anomaly-ring"
                     />
-                    {(isHovered ||
-                      (!isCompact && idx === years.length - 1)) && (
-                      <text
-                        x={
-                          idx === 0
-                            ? point.x + 2
-                            : idx === years.length - 1
-                              ? point.x - 2
-                              : point.x
-                        }
-                        y={
-                          point.value >= 0
-                            ? point.y - (isAnomaly ? 11 : 9)
-                            : point.y + (isAnomaly ? 17 : 14)
-                        }
-                        textAnchor={
-                          idx === 0
-                            ? 'start'
-                            : idx === years.length - 1
-                              ? 'end'
-                              : 'middle'
-                        }
-                        className={`text-[8.5px] font-semibold tabular-nums ${
-                          point.value < 0
-                            ? 'fill-red-700'
-                            : 'fill-brand-900'
-                        }`}
-                      >
-                        {formatMoney(point.value, unit, { compact: true })}
-                      </text>
-                    )}
-                  </>
-                )}
+                  )}
+                  {point.value < 0 && (
+                    <circle
+                      cx={point.x}
+                      cy={point.y}
+                      r={isActive ? 10 : 7}
+                      fill="none"
+                      className="loss-ring"
+                    />
+                  )}
+                  {isActive && (
+                    <circle
+                      cx={point.x}
+                      cy={point.y}
+                      r={10}
+                      fill="none"
+                      className="chart-dot-glow"
+                    />
+                  )}
+                  <circle
+                    cx={point.x}
+                    cy={point.y}
+                    r={isActive ? 6.5 : 4.2}
+                    fill={
+                      isAnomaly
+                        ? '#b42318'
+                        : '#170a2b'
+                    }
+                    stroke={
+                      isAnomaly
+                        ? '#ffb38a'
+                        : metric === 'profit' && point.value < 0
+                          ? '#ff7a5c'
+                          : lineColor
+                    }
+                    strokeWidth={2.5}
+                  />
+                </>
+              )}
 
-                {showXLabel && (
-                  <text
-                    x={centerX}
-                    y={svgHeight - 9}
-                    textAnchor="middle"
-                    className={`text-[8.5px] tabular-nums sm:text-[9.5px] ${
-                      isHovered
-                        ? 'fill-brand-800 font-bold'
-                        : fy.status === 'missing'
-                          ? 'fill-amber-800 font-semibold'
-                          : isAnomaly
-                            ? 'fill-red-700 font-semibold'
-                            : 'fill-slate-500 font-medium'
-                    }`}
-                  >
-                    {slotW < 42 ? shortFyLabel(fy.financialYear) : fy.financialYear}
-                  </text>
-                )}
+              {showXLabel && (
+                <text
+                  x={centerX}
+                  y={svgHeight - 8}
+                  textAnchor="middle"
+                  className="font-mono text-[9.5px] tabular-nums"
+                  fill={
+                    isActive
+                      ? '#fff'
+                      : fy.status === 'missing'
+                        ? '#ffb38a'
+                        : isAnomaly
+                          ? '#ff9d7a'
+                          : 'rgba(242,234,216,0.58)'
+                  }
+                  fontWeight={isActive || isAnomaly ? 600 : 400}
+                >
+                  {slotW < 44 ? shortFyLabel(fy.financialYear) : fy.financialYear}
+                </text>
+              )}
 
-                <rect
-                  x={slotLeft}
-                  y={padTop}
-                  width={Math.max(1, slotW)}
-                  height={plotH}
-                  fill="transparent"
-                />
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+              <rect
+                x={slotLeft}
+                y={padTop}
+                width={Math.max(1, slotW)}
+                height={plotH}
+                fill="transparent"
+              />
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
@@ -592,6 +577,8 @@ export function FinancialCharts({
   showReferenceScale,
   onToggleReferenceScale,
   onJumpToFinding,
+  selectedYear,
+  onSelectYear,
 }: FinancialChartsProps) {
   const [mode, setMode] = useState<ChartMode>('revenue_profit');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -601,12 +588,20 @@ export function FinancialCharts({
   const referenceScaleMap = getUnverifiedScaleReference(result);
   const hasReferenceScale = referenceScaleMap.size > 0;
 
-  if (years.length === 0) {
-    return null;
-  }
+  if (years.length === 0) return null;
 
-  const activeFy: FinancialYearSummary | null =
-    hoveredIdx !== null ? (years[hoveredIdx] ?? null) : null;
+  const selectedIdx = selectedYear
+    ? years.findIndex((fy) => fy.financialYear === selectedYear)
+    : -1;
+  const fallbackIdx = years.length - 1;
+  const activeIdx =
+    hoveredIdx !== null
+      ? hoveredIdx
+      : selectedIdx >= 0
+        ? selectedIdx
+        : fallbackIdx;
+
+  const activeFy = years[activeIdx] ?? null;
   const activeRef = activeFy
     ? referenceScaleMap.get(activeFy.financialYear)
     : undefined;
@@ -614,48 +609,48 @@ export function FinancialCharts({
     ? anomalousYears.has(activeFy.financialYear)
     : false;
 
-  return (
-    <section
-      id="financials"
-      className="rounded-3xl border border-brand-100/80 bg-white p-5 shadow-xs sm:p-6"
-    >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700">
-            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Financial Trajectory</span>
-          </div>
-          <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-brand-950 sm:text-xl">
-            {mode === 'revenue_profit'
-              ? 'Revenue & Profit Trends'
-              : 'Net Profit & Loss Trend'}
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-500">
-            All reported currencies normalized to{' '}
-            <span className="font-semibold text-brand-800">
-              {unit === 'crores' ? '₹ crores' : '₹ lakhs'}
-            </span>
-            . Tap or hover any year to inspect original reported units and linked
-            findings.
-          </p>
-        </div>
+  const handleSelectIdx = (idx: number | null) => {
+    setHoveredIdx(idx);
+    if (idx !== null && onSelectYear && years[idx]) {
+      onSelectYear(years[idx]!.financialYear);
+    }
+  };
 
-        <div className="flex flex-wrap items-center gap-2">
+  return (
+    <section id="financials" className="proto-dark proto-section">
+      <div className="proto-wrap">
+        <ChapterHeader
+          number="01"
+          kicker="Financial Trajectory"
+          title={
+            mode === 'revenue_profit' ? (
+              <>
+                Revenue &amp; <em>profit</em>
+              </>
+            ) : (
+              <>
+                Net profit &amp; <em>loss</em>
+              </>
+            )
+          }
+          description={`All reported currencies normalized to ${
+            unit === 'crores' ? '₹ crores' : '₹ lakhs'
+          }. Hover any point or pick a year below to inspect original units and linked audit findings.`}
+          dark
+        />
+
+        {/* Controls */}
+        <div className="mb-6 flex flex-wrap items-center gap-3">
           <div
             role="tablist"
             aria-label="Chart metric view"
-            className="inline-flex rounded-full border border-brand-100 bg-brand-50/60 p-0.5 text-xs font-medium"
+            className="chart-seg"
           >
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'revenue_profit'}
               onClick={() => setMode('revenue_profit')}
-              className={`rounded-full px-2.5 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-                mode === 'revenue_profit'
-                  ? 'bg-white text-brand-800 shadow-xs ring-1 ring-brand-100'
-                  : 'text-slate-500 hover:text-brand-900'
-              }`}
             >
               Revenue &amp; Profit
             </button>
@@ -664,41 +659,23 @@ export function FinancialCharts({
               role="tab"
               aria-selected={mode === 'profit_margin'}
               onClick={() => setMode('profit_margin')}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-                mode === 'profit_margin'
-                  ? 'bg-white text-brand-800 shadow-xs ring-1 ring-brand-100'
-                  : 'text-slate-500 hover:text-brand-900'
-              }`}
             >
-              <TrendingUp className="h-3 w-3" aria-hidden="true" />
               Profit / Loss
             </button>
           </div>
 
-          <div
-            role="group"
-            aria-label="Display unit"
-            className="inline-flex rounded-full border border-brand-100 bg-brand-50/60 p-0.5 text-xs font-medium"
-          >
+          <div role="group" aria-label="Display unit" className="chart-seg">
             <button
               type="button"
+              aria-pressed={unit === 'lakhs'}
               onClick={() => onUnitChange('lakhs')}
-              className={`rounded-full px-2.5 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-                unit === 'lakhs'
-                  ? 'bg-white text-brand-800 shadow-xs ring-1 ring-brand-100'
-                  : 'text-slate-500 hover:text-brand-900'
-              }`}
             >
               ₹ Lakhs
             </button>
             <button
               type="button"
+              aria-pressed={unit === 'crores'}
               onClick={() => onUnitChange('crores')}
-              className={`rounded-full px-2.5 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-                unit === 'crores'
-                  ? 'bg-white text-brand-800 shadow-xs ring-1 ring-brand-100'
-                  : 'text-slate-500 hover:text-brand-900'
-              }`}
             >
               ₹ Crores
             </button>
@@ -709,10 +686,10 @@ export function FinancialCharts({
               type="button"
               onClick={onToggleReferenceScale}
               aria-pressed={showReferenceScale}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-xs font-bold uppercase tracking-[0.06em] transition-all ${
                 showReferenceScale
-                  ? 'border-amber-400 bg-amber-50 text-amber-900'
-                  : 'border-brand-100 bg-white text-slate-600 hover:border-amber-300 hover:bg-amber-50/50'
+                  ? 'border-[#ffb38a] bg-[#ffb38a] text-deep'
+                  : 'border-white/25 bg-transparent text-canvas/85 hover:border-lilac hover:text-white'
               }`}
               title="Overlay unverified ×100 reference outline without altering data"
             >
@@ -725,217 +702,175 @@ export function FinancialCharts({
             </button>
           )}
         </div>
-      </div>
 
-      {showReferenceScale && hasReferenceScale && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-          <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
-            aria-hidden="true"
-          />
-          <p className="leading-relaxed">
-            <span className="font-semibold">
-              Unverified reference overlay active:
-            </span>{' '}
-            The dashed amber marker shows what the flagged filing would look like
-            if its numeric figure were in crores (×100). This is strictly a visual
-            sanity check — underlying processed data and totals remain{' '}
-            <span className="font-semibold">unchanged as reported</span>.
-          </p>
-        </div>
-      )}
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
-        {mode === 'revenue_profit' && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-brand-700" aria-hidden="true" />
-            Revenue
-          </span>
-        )}
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[2px] bg-emerald-600" aria-hidden="true" />
-          Profit
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[2px] bg-red-600" aria-hidden="true" />
-          Loss
-        </span>
-        {years.some((fy) => fy.status === 'missing') && (
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="missing-hatch h-2.5 w-3.5 rounded-[2px] border border-dashed border-amber-400"
-              aria-hidden="true"
-            />
-            Missing filing (no data invented)
-          </span>
-        )}
-        {anomalousYears.size > 0 && (
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 rounded-full border-2 border-red-600 bg-red-50"
-              aria-hidden="true"
-            />
-            Unverified anomaly
-          </span>
-        )}
         {showReferenceScale && hasReferenceScale && (
-          <span className="inline-flex items-center gap-1.5 font-medium text-amber-800">
-            <span
-              className="h-2.5 w-3 rounded-[2px] border border-dashed border-amber-600 bg-amber-100/50"
+          <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-[#ffb38a]/40 bg-white/5 px-4 py-3 text-xs leading-relaxed text-[#ffd7c2]">
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#ffb38a]"
               aria-hidden="true"
             />
-            Hypothetical ×100 (unverified)
-          </span>
-        )}
-      </div>
-
-      <div
-        className={`mt-3 grid grid-cols-1 gap-3 ${
-          mode === 'revenue_profit' ? 'lg:grid-cols-2' : ''
-        }`}
-      >
-        {mode === 'revenue_profit' && (
-          <TrendChart
-            metric="revenue"
-            years={years}
-            unit={unit}
-            hoveredIdx={hoveredIdx}
-            onHoverIdx={setHoveredIdx}
-            anomalousYears={anomalousYears}
-            referenceScaleMap={referenceScaleMap}
-            showReferenceScale={showReferenceScale}
-          />
-        )}
-        <TrendChart
-          metric="profit"
-          years={years}
-          unit={unit}
-          hoveredIdx={hoveredIdx}
-          onHoverIdx={setHoveredIdx}
-          anomalousYears={anomalousYears}
-          referenceScaleMap={referenceScaleMap}
-          showReferenceScale={showReferenceScale}
-        />
-      </div>
-
-      <div
-        aria-live="polite"
-        className="mt-3 rounded-2xl border border-brand-100 bg-brand-50/40 px-4 py-3 text-xs"
-      >
-        {activeFy ? (
-          activeFy.status === 'missing' ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="font-display font-bold text-amber-800">
-                  FY {activeFy.financialYear} — Missing Accounts Filing
-                </span>
-                <p className="mt-0.5 text-slate-600">
-                  No figures were invented or interpolated. Year-over-year change
-                  for the following year is left blank.
-                </p>
-              </div>
-              {activeFy.findingIds[0] && (
-                <button
-                  type="button"
-                  onClick={() => onJumpToFinding(activeFy.findingIds[0]!)}
-                  className="rounded-md bg-amber-100 px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-200"
-                >
-                  View finding {activeFy.findingIds[0]}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-sm font-bold text-brand-950">
-                    FY {activeFy.financialYear}
-                  </span>
-                  <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700 ring-1 ring-brand-100">
-                    {activeFy.activeFilingId}
-                  </span>
-                  {activeFy.isRevised && (
-                    <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
-                      Revised
-                    </span>
-                  )}
-                  {activeIsAnomaly && (
-                    <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800">
-                      Unverified outlier
-                    </span>
-                  )}
-                </div>
-                <p className="text-slate-600 tabular-nums">
-                  Revenue:{' '}
-                  <strong className="text-brand-950">
-                    {formatMoney(activeFy.revenueLakhs, unit)}
-                  </strong>{' '}
-                  <span className="text-slate-400">
-                    (reported{' '}
-                    {formatOriginalFigure(
-                      activeFy.originalRevenue,
-                      activeFy.originalUnit,
-                    )}
-                    )
-                  </span>
-                  {' · '}Profit:{' '}
-                  <strong
-                    className={
-                      activeFy.profitLakhs !== null && activeFy.profitLakhs < 0
-                        ? 'text-red-700'
-                        : 'text-brand-700'
-                    }
-                  >
-                    {formatMoney(activeFy.profitLakhs, unit)}
-                  </strong>{' '}
-                  {activeFy.profitMarginPct !== null && (
-                    <span className="text-slate-500">
-                      ({formatPct(activeFy.profitMarginPct)} margin)
-                    </span>
-                  )}
-                </p>
-                {activeRef && showReferenceScale && (
-                  <p className="text-amber-800 tabular-nums">
-                    Unverified ×100 ref only:{' '}
-                    {formatMoney(activeRef.revenueLakhs, unit)} revenue /{' '}
-                    {formatMoney(activeRef.profitLakhs, unit)} profit (NOT
-                    applied).
-                  </p>
-                )}
-              </div>
-              {activeFy.findingIds.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {activeFy.findingIds.map((fid) => (
-                    <button
-                      key={fid}
-                      type="button"
-                      onClick={() => onJumpToFinding(fid)}
-                      className="rounded-md bg-white px-2 py-1 font-mono text-[10px] font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50"
-                    >
-                      {fid}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-slate-500">
-            <span>
-              Hover or tap anywhere on a chart to see that year&apos;s original
-              reported unit, normalized value, margin, and linked findings.
-            </span>
-            {result.summary.bestRevenueYear && (
-              <span className="tabular-nums text-[11px]">
-                Peak reported rev:{' '}
-                <strong className="text-brand-800">
-                  FY {result.summary.bestRevenueYear.financialYear} (
-                  {formatMoney(result.summary.bestRevenueYear.revenueLakhs, unit)})
-                </strong>
-              </span>
-            )}
+            <p>
+              <strong>Unverified reference overlay active:</strong> Dashed amber
+              markers illustrate what the flagged figure would be if reported in
+              crores (×100). Underlying processed data remains unchanged as
+              reported.
+            </p>
           </div>
         )}
+
+        {/* Stage: charts + hairline readout */}
+        <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_310px]">
+          <div className="min-w-0 space-y-4">
+            <div
+              className={`grid grid-cols-1 gap-4 ${
+                mode === 'revenue_profit' ? 'xl:grid-cols-2' : ''
+              }`}
+            >
+              {mode === 'revenue_profit' && (
+                <TrendChart
+                  key={`rev-${mode}-${unit}`}
+                  metric="revenue"
+                  years={years}
+                  unit={unit}
+                  activeIdx={activeIdx}
+                  onActiveIdx={handleSelectIdx}
+                  anomalousYears={anomalousYears}
+                  referenceScaleMap={referenceScaleMap}
+                  showReferenceScale={showReferenceScale}
+                />
+              )}
+              <TrendChart
+                key={`prof-${mode}-${unit}`}
+                metric="profit"
+                years={years}
+                unit={unit}
+                activeIdx={activeIdx}
+                onActiveIdx={handleSelectIdx}
+                anomalousYears={anomalousYears}
+                referenceScaleMap={referenceScaleMap}
+                showReferenceScale={showReferenceScale}
+              />
+            </div>
+
+            {/* Year selector bar */}
+            <div className="chart-yearbar" aria-label="Select financial year">
+              {years.slice(0, 12).map((fy, idx) => {
+                const isMissing = fy.status === 'missing';
+                const isAnom = anomalousYears.has(fy.financialYear);
+                return (
+                  <button
+                    key={fy.financialYear}
+                    type="button"
+                    aria-pressed={activeIdx === idx}
+                    onClick={() => handleSelectIdx(idx)}
+                    className={`${isMissing ? 'is-missing ' : ''}${
+                      isAnom ? 'is-anom' : ''
+                    }`.trim()}
+                  >
+                    {shortFyLabel(fy.financialYear)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Readout panel */}
+          <div
+            aria-live="polite"
+            className="flex flex-col justify-center border-t border-white/20 pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
+          >
+            {activeFy && (
+              <>
+                <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-lilac">
+                  FY {activeFy.financialYear}
+                  {activeFy.status === 'missing' ? ' · Missing' : ''}
+                </div>
+
+                {activeFy.status === 'missing' ? (
+                  <>
+                    <div className="mt-2 font-display text-4xl font-semibold text-[#ffb38a]">
+                      No filing
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-canvas/78">
+                      No Accounts filing was submitted for this year. Figures
+                      are left blank rather than estimated or interpolated.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="mt-2 font-display text-4xl font-semibold leading-tight text-white tabular-nums sm:text-5xl">
+                      {formatMoney(activeFy.revenueLakhs, unit)}
+                    </div>
+                    <p className="mt-2 text-xs text-canvas/70">
+                      Reported revenue:{' '}
+                      {formatOriginalFigure(
+                        activeFy.originalRevenue,
+                        activeFy.originalUnit,
+                      )}
+                      {activeFy.isRevised ? ' · Revised filing' : ''}
+                      {activeIsAnomaly ? ' · Unverified outlier' : ''}
+                    </p>
+
+                    <div className="mt-5 divide-y divide-white/15 border-t border-b border-white/15 font-mono text-xs tabular-nums">
+                      <div className="flex justify-between gap-4 py-2.5">
+                        <span className="text-[10px] uppercase tracking-[0.12em] text-canvas/60">
+                          Profit / Loss
+                        </span>
+                        <b
+                          className={
+                            activeFy.profitLakhs !== null &&
+                            activeFy.profitLakhs < 0
+                              ? 'text-[#ff9d7a]'
+                              : 'text-[#c4b5fd]'
+                          }
+                        >
+                          {formatMoney(activeFy.profitLakhs, unit)}
+                        </b>
+                      </div>
+                      <div className="flex justify-between gap-4 py-2.5">
+                        <span className="text-[10px] uppercase tracking-[0.12em] text-canvas/60">
+                          Net Margin
+                        </span>
+                        <b>{formatPct(activeFy.profitMarginPct)}</b>
+                      </div>
+                      <div className="flex justify-between gap-4 py-2.5">
+                        <span className="text-[10px] uppercase tracking-[0.12em] text-canvas/60">
+                          Filing ID
+                        </span>
+                        <b>{activeFy.activeFilingId ?? '—'}</b>
+                      </div>
+                      {activeRef && showReferenceScale && (
+                        <div className="flex justify-between gap-4 py-2.5">
+                          <span className="text-[10px] uppercase tracking-[0.12em] text-[#ffb38a]">
+                            ×100 ref (unver.)
+                          </span>
+                          <b className="text-[#ffb38a]">
+                            {formatMoney(activeRef.revenueLakhs, unit)}
+                          </b>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {activeFy.findingIds.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {activeFy.findingIds.map((fid) => (
+                      <button
+                        key={fid}
+                        type="button"
+                        onClick={() => onJumpToFinding(fid)}
+                        className="min-h-[44px] rounded-full border border-lilac/50 px-4 font-mono text-[11px] font-semibold text-lilac transition-colors hover:bg-orchid hover:border-orchid hover:text-white"
+                      >
+                        Jump to {fid} →
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

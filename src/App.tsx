@@ -3,7 +3,6 @@ import { processFilings } from './lib/index.js';
 import { Header } from './components/Header.tsx';
 import { HeroSummary } from './components/HeroSummary.tsx';
 import { FinancialCharts } from './components/FinancialCharts.tsx';
-import { OverviewInsightsSection } from './components/OverviewInsightsSection.tsx';
 import { FinancialTable } from './components/FinancialTable.tsx';
 import {
   DataQualitySection,
@@ -15,6 +14,7 @@ import { MethodologySection } from './components/MethodologySection.tsx';
 import { InputDrawer } from './components/InputDrawer.tsx';
 import { EmptyFilingsPanel, ErrorStatePanel } from './components/StatePanels.tsx';
 import { Footer } from './components/Footer.tsx';
+import { BackToTopPill, RevealSection } from './components/MotionPrimitives.tsx';
 import { DEFAULT_FILINGS_JSON, type DisplayUnit } from './utils/storyFormat.ts';
 
 const DEFAULT_LABEL = 'Tarangini Packaging (Sample)';
@@ -30,6 +30,7 @@ export default function App() {
     null,
   );
   const [qualityFilter, setQualityFilter] = useState<QualityFilterMode>('all');
+  const [selectedYear, setSelectedYear] = useState<string | null>(null);
 
   const result = useMemo(() => processFilings(rawJson), [rawJson]);
 
@@ -41,6 +42,7 @@ export default function App() {
       setShowReferenceScale(false);
       setHighlightedFindingId(null);
       setQualityFilter('all');
+      setSelectedYear(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [],
@@ -53,7 +55,6 @@ export default function App() {
   const handleJumpToFinding = useCallback((findingId: string) => {
     setQualityFilter('all');
     setHighlightedFindingId(findingId);
-    // Wait one tick so the card renders if the filter was previously narrowed
     window.setTimeout(() => {
       const el = document.getElementById(`finding-${findingId}`);
       if (el) {
@@ -67,10 +68,16 @@ export default function App() {
     }, 2600);
   }, []);
 
+  const handleSelectYearFromTable = useCallback((fy: string) => {
+    setSelectedYear(fy);
+    document.getElementById('financials')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
   const hasFilings = result.ok && result.rawFilings.length > 0;
 
   return (
-    <div id="top" className="min-h-screen bg-canvas text-slate-900">
+    <div id="top" className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="grain" aria-hidden="true" />
       <Header
         activeLabel={activeLabel}
         isDefaultSample={isDefaultSample}
@@ -79,20 +86,24 @@ export default function App() {
         onResetSample={handleResetSample}
       />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
+      <main className="flex-1">
         {!result.ok ? (
-          <ErrorStatePanel
-            message={result.inputError ?? 'Invalid filings payload.'}
-            onRestoreSample={handleResetSample}
-            onOpenDrawer={() => setDrawerOpen(true)}
-          />
+          <div className="mx-auto max-w-7xl px-4 pt-28 pb-12 sm:px-6 lg:px-8">
+            <ErrorStatePanel
+              message={result.inputError ?? 'Invalid filings payload.'}
+              onRestoreSample={handleResetSample}
+              onOpenDrawer={() => setDrawerOpen(true)}
+            />
+          </div>
         ) : result.rawFilings.length === 0 ? (
-          <EmptyFilingsPanel
-            companyName={result.summary.companyName}
-            sourceNote={result.sourceNote}
-            onRestoreSample={handleResetSample}
-            onOpenDrawer={() => setDrawerOpen(true)}
-          />
+          <div className="mx-auto max-w-7xl px-4 pt-28 pb-12 sm:px-6 lg:px-8">
+            <EmptyFilingsPanel
+              companyName={result.summary.companyName}
+              sourceNote={result.sourceNote}
+              onRestoreSample={handleResetSample}
+              onOpenDrawer={() => setDrawerOpen(true)}
+            />
+          </div>
         ) : (
           <>
             <HeroSummary
@@ -100,44 +111,55 @@ export default function App() {
               onJumpToFinding={handleJumpToFinding}
             />
 
-            <FinancialCharts
-              result={result}
-              unit={unit}
-              onUnitChange={setUnit}
-              showReferenceScale={showReferenceScale}
-              onToggleReferenceScale={() =>
-                setShowReferenceScale((prev) => !prev)
-              }
-              onJumpToFinding={handleJumpToFinding}
-            />
+            <RevealSection>
+              <FinancialCharts
+                result={result}
+                unit={unit}
+                onUnitChange={setUnit}
+                showReferenceScale={showReferenceScale}
+                onToggleReferenceScale={() =>
+                  setShowReferenceScale((prev) => !prev)
+                }
+                onJumpToFinding={handleJumpToFinding}
+                selectedYear={selectedYear}
+                onSelectYear={setSelectedYear}
+              />
+            </RevealSection>
 
-            <OverviewInsightsSection
-              result={result}
-              onJumpToFinding={handleJumpToFinding}
-            />
+            <RevealSection delayMs={40}>
+              <TimelineSection result={result} unit={unit} />
+            </RevealSection>
 
-            <FinancialTable
-              result={result}
-              unit={unit}
-              onJumpToFinding={handleJumpToFinding}
-            />
+            <RevealSection delayMs={40}>
+              <DataQualitySection
+                result={result}
+                highlightedFindingId={highlightedFindingId}
+                filter={qualityFilter}
+                onFilterChange={setQualityFilter}
+              />
+            </RevealSection>
 
-            <DataQualitySection
-              result={result}
-              highlightedFindingId={highlightedFindingId}
-              filter={qualityFilter}
-              onFilterChange={setQualityFilter}
-            />
+            <RevealSection delayMs={40}>
+              <FinancialTable
+                result={result}
+                unit={unit}
+                onJumpToFinding={handleJumpToFinding}
+                selectedYear={selectedYear}
+                onSelectYear={handleSelectYearFromTable}
+              />
+            </RevealSection>
 
-            <TimelineSection result={result} unit={unit} />
+            <RevealSection delayMs={40}>
+              <PeopleCapitalLoans
+                result={result}
+                unit={unit}
+                onJumpToFinding={handleJumpToFinding}
+              />
+            </RevealSection>
 
-            <PeopleCapitalLoans
-              result={result}
-              unit={unit}
-              onJumpToFinding={handleJumpToFinding}
-            />
-
-            <MethodologySection result={result} />
+            <RevealSection delayMs={40}>
+              <MethodologySection result={result} />
+            </RevealSection>
           </>
         )}
       </main>
@@ -156,6 +178,8 @@ export default function App() {
         onClose={() => setDrawerOpen(false)}
         onApplyJson={handleApplyJson}
       />
+
+      <BackToTopPill />
     </div>
   );
 }

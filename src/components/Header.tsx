@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BarChart3, Database, RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { FolderOpen, RotateCcw } from 'lucide-react';
 
 interface HeaderProps {
   activeLabel: string;
@@ -10,11 +10,20 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS = [
-  { href: '#story', label: 'Story' },
-  { href: '#financials', label: 'Financials' },
-  { href: '#quality', label: 'Data Quality' },
+  { href: '#financials', label: 'Trajectory' },
   { href: '#timeline', label: 'Timeline' },
+  { href: '#quality', label: 'Audit' },
+  { href: '#years', label: 'Years' },
   { href: '#people', label: 'People & Loans' },
+];
+
+const RAIL_ITEMS = [
+  { id: 'financials', num: '01', label: 'Trajectory' },
+  { id: 'timeline', num: '02', label: 'Timeline' },
+  { id: 'quality', num: '03', label: 'Audit' },
+  { id: 'years', num: '04', label: 'Years' },
+  { id: 'people', num: '05', label: 'People' },
+  { id: 'method', num: '06', label: 'Method' },
 ];
 
 export function Header({
@@ -24,69 +33,152 @@ export function Header({
   onOpenDrawer,
   onResetSample,
 }: HeaderProps) {
-  const [activeSection, setActiveSection] = useState('#story');
+  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const canMagneticRef = useRef(false);
 
   useEffect(() => {
-    if (!hasValidData) {
-      setActiveSection('#story');
-      return;
-    }
-    const sections = NAV_ITEMS.map((item) => item.href.slice(1));
+    canMagneticRef.current =
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }, []);
 
-    const updateActiveSection = () => {
-      let current = sections[0] ?? 'story';
-      for (const id of sections) {
+  useEffect(() => {
+    const sectionIds = RAIL_ITEMS.map((item) => item.id);
+
+    const updateOnScroll = () => {
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0) {
+        setScrollProgress(
+          Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)),
+        );
+      } else {
+        setScrollProgress(0);
+      }
+      setScrolled(window.scrollY > window.innerHeight * 0.82);
+
+      if (!hasValidData) {
+        setActiveSection(null);
+        return;
+      }
+      // Last section whose top has crossed the spy line wins; null while no
+      // section has been crossed yet (hero) so nothing reads as active.
+      let current: string | null = null;
+      for (const id of sectionIds) {
         const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= 150) {
+        if (el && el.getBoundingClientRect().top <= 160) {
           current = id;
         }
       }
-      setActiveSection(`#${current}`);
+      setActiveSection(current ? `#${current}` : null);
     };
 
-    updateActiveSection();
-    window.addEventListener('scroll', updateActiveSection, { passive: true });
-    window.addEventListener('resize', updateActiveSection);
+    updateOnScroll();
+    window.addEventListener('scroll', updateOnScroll, { passive: true });
+    window.addEventListener('resize', updateOnScroll);
     return () => {
-      window.removeEventListener('scroll', updateActiveSection);
-      window.removeEventListener('resize', updateActiveSection);
+      window.removeEventListener('scroll', updateOnScroll);
+      window.removeEventListener('resize', updateOnScroll);
     };
   }, [hasValidData]);
 
+  const handleLoadMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!canMagneticRef.current) return;
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    el.style.transform = `translate(${x * 0.25}px, ${y * 0.35}px)`;
+  };
+
+  const handleLoadLeave = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.style.transform = '';
+  };
+
   return (
-    <header className="sticky top-0 z-30 border-b border-brand-100/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <a
-            href="#top"
-            className="flex min-w-0 items-center gap-2.5 rounded-lg text-brand-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-800 text-white shadow-sm ring-1 ring-brand-700/30">
-              <BarChart3 className="h-4.5 w-4.5" aria-hidden="true" />
+    <>
+      <header className={`site-header${scrolled ? ' scrolled' : ''}`}>
+        <div className="header-row">
+          <a href="#top" className="logo">
+            <span className="mark" aria-hidden="true">
+              F
             </span>
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="font-display text-base font-bold tracking-tight text-brand-950 sm:text-[17px]">
-                FileSure
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-600">
-                Company Intelligence
-              </span>
+            <span className="wordmark">
+              FileSure
+              <small>Company Intelligence</small>
             </span>
           </a>
-          {hasValidData && activeLabel && (
-            <span
-              title={activeLabel}
-              className="hidden max-w-[190px] truncate rounded-full border border-brand-100 bg-brand-50/70 px-2.5 py-1 text-[11px] font-medium text-brand-800 xl:inline-block"
-            >
-              {activeLabel}
-            </span>
+
+          {hasValidData && (
+            <nav aria-label="Chapters" className="topnav">
+              {NAV_ITEMS.map((item) => {
+                const active = activeSection === item.href;
+                return (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    aria-label={item.label}
+                    aria-current={active ? 'location' : undefined}
+                    className={`topnav-link${active ? ' on' : ''}`}
+                  >
+                    <span className="roll" aria-hidden="true">
+                      <span>{item.label}</span>
+                      <span>{item.label}</span>
+                    </span>
+                  </a>
+                );
+              })}
+            </nav>
           )}
+
+          <div className="header-controls">
+            {hasValidData && activeLabel && (
+              <span
+                title={activeLabel}
+                className="hidden max-w-[220px] items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1.5 text-[11px] font-semibold text-ink xl:inline-flex"
+              >
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-orchid"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{activeLabel}</span>
+              </span>
+            )}
+            {!isDefaultSample && (
+              <button
+                type="button"
+                onClick={onResetSample}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-paper px-3 text-xs font-bold text-ink transition-colors hover:bg-paper-mid"
+                title="Restore Tarangini Packaging sample"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Sample</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenDrawer}
+              onPointerMove={handleLoadMove}
+              onPointerLeave={handleLoadLeave}
+              className="loadbtn"
+            >
+              <FolderOpen className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Load filings</span>
+              <span className="sm:hidden">Load</span>
+            </button>
+          </div>
         </div>
 
         {hasValidData && (
           <nav
-            aria-label="Page sections"
-            className="hidden items-center gap-0.5 rounded-full border border-brand-100/80 bg-brand-50/50 p-1 lg:flex"
+            aria-label="Mobile section links"
+            className={`no-scrollbar flex items-center gap-1 overflow-x-auto border-t px-4 py-1.5 lg:hidden ${
+              scrolled
+                ? 'border-line-soft bg-canvas/95 text-ink'
+                : 'border-white/25 bg-transparent text-canvas'
+            }`}
           >
             {NAV_ITEMS.map((item) => {
               const active = activeSection === item.href;
@@ -95,10 +187,12 @@ export function Header({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'location' : undefined}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 text-[11px] font-bold transition-colors ${
                     active
-                      ? 'bg-white text-brand-800 shadow-xs ring-1 ring-brand-100'
-                      : 'text-slate-600 hover:bg-white/70 hover:text-brand-900'
+                      ? 'bg-orchid text-white'
+                      : scrolled
+                        ? 'border border-line text-ink-muted'
+                        : 'border border-white/25 text-canvas/85'
                   }`}
                 >
                   {item.label}
@@ -107,55 +201,31 @@ export function Header({
             })}
           </nav>
         )}
+      </header>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {!isDefaultSample && (
-            <button
-              type="button"
-              onClick={onResetSample}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-medium text-brand-800 transition-colors hover:border-brand-300 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-              title="Restore Tarangini Packaging sample"
+      <nav className="rail" aria-label="Chapter progress">
+        {RAIL_ITEMS.map((item) => {
+          const active = activeSection === `#${item.id}`;
+          return (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              aria-current={active ? 'location' : undefined}
+              className={`rail-link${active ? ' on' : ''}`}
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Sample</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenDrawer}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 sm:px-3.5 sm:py-2"
-          >
-            <Database className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Load filings</span>
-            <span className="sm:hidden">Load</span>
-          </button>
-        </div>
-      </div>
+              <i aria-hidden="true" />
+              {item.num}
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
+      </nav>
 
-      {hasValidData && (
-        <nav
-          aria-label="Mobile section links"
-          className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-brand-50 bg-white/80 px-4 py-2 lg:hidden"
-        >
-          {NAV_ITEMS.map((item) => {
-            const active = activeSection === item.href;
-            return (
-              <a
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'location' : undefined}
-                className={`shrink-0 rounded-full px-1.5 py-1 text-[11px] font-medium transition-colors ${
-                  active
-                    ? 'bg-brand-800 text-white shadow-xs'
-                    : 'border border-brand-100 bg-brand-50/60 text-brand-800/80 active:bg-brand-100'
-                }`}
-              >
-                {item.label}
-              </a>
-            );
-          })}
-        </nav>
-      )}
-    </header>
+      <div
+        id="progress"
+        aria-hidden="true"
+        style={{ width: `${scrollProgress}%` }}
+      />
+    </>
   );
 }

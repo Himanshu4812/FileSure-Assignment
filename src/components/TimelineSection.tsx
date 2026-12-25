@@ -1,18 +1,12 @@
 import { useMemo, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Code2,
-  Eye,
-  Search,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, Code2, Eye, Search } from 'lucide-react';
 import type { ProcessedFilingsResult } from '../lib/index.js';
 import {
   describeFiling,
   formatDisplayDate,
   type DisplayUnit,
 } from '../utils/storyFormat.js';
+import { ChapterHeader } from './RedesignPrimitives.tsx';
 
 type TimelineFilter = 'all' | 'accounts' | 'events' | 'returns';
 
@@ -22,24 +16,6 @@ interface TimelineSectionProps {
 }
 
 const PAGE_SIZE = 20;
-
-const FORM_BADGE_STYLES: Record<string, string> = {
-  incorporation: 'bg-brand-50 text-brand-800 border-brand-100',
-  accounts: 'bg-brand-100 text-brand-900 border-brand-200',
-  'annual return': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  'share allotment': 'bg-teal-50 text-teal-800 border-teal-200',
-  'loan registered': 'bg-amber-50 text-amber-900 border-amber-200',
-  'loan repaid': 'bg-red-50 text-red-800 border-red-200',
-  'director joined': 'bg-teal-50 text-teal-800 border-teal-200',
-  'director left': 'bg-slate-100 text-slate-700 border-slate-200',
-};
-
-const STATUS_BADGE_STYLES: Record<string, string> = {
-  duplicate: 'bg-amber-100 text-amber-900',
-  superseded: 'bg-brand-100 text-brand-800',
-  conflict: 'bg-red-100 text-red-800',
-  invalid: 'bg-red-200 text-red-900',
-};
 
 export function TimelineSection({ result, unit }: TimelineSectionProps) {
   const [filter, setFilter] = useState<TimelineFilter>('all');
@@ -71,7 +47,10 @@ export function TimelineSection({ result, unit }: TimelineSectionProps) {
       const form = f.form.toLowerCase();
       if (filter === 'accounts' && form !== 'accounts') return false;
       if (filter === 'returns' && form !== 'annual return') return false;
-      if (filter === 'events' && (form === 'accounts' || form === 'annual return')) {
+      if (
+        filter === 'events' &&
+        (form === 'accounts' || form === 'annual return')
+      ) {
         return false;
       }
       if (!q) return true;
@@ -96,36 +75,50 @@ export function TimelineSection({ result, unit }: TimelineSectionProps) {
   const remaining = filtered.length - visible.length;
 
   return (
-    <section
-      id="timeline"
-      className="rounded-3xl border border-brand-100/80 bg-white shadow-xs"
-    >
-      <div className="border-b border-brand-100/70 p-5 sm:p-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Chronological Timeline</span>
-            </div>
-            <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-brand-950 sm:text-xl">
-              Filing-by-filing history
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Showing{' '}
-              <span className="font-semibold text-brand-800 tabular-nums">
-                {filtered.length}
-              </span>{' '}
-              {showExcluded ? 'raw' : 'active'} record
-              {filtered.length === 1 ? '' : 's'} sorted by date.
-            </p>
+    <section id="timeline" className="proto-section bg-canvas">
+      <div className="proto-wrap">
+        <ChapterHeader
+          number="02"
+          kicker="Chronological Timeline"
+          title={
+            <>
+              Filing by <em>filing</em>
+            </>
+          }
+          description={`Showing ${filtered.length} ${showExcluded ? 'raw' : 'active'} record${filtered.length === 1 ? '' : 's'} sorted by date. Expand any row to inspect the untouched source JSON.`}
+        />
+
+        {/* Controls */}
+        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+            {(
+              [
+                { id: 'all', label: 'All filings' },
+                { id: 'accounts', label: 'Accounts' },
+                { id: 'events', label: 'Events' },
+                { id: 'returns', label: 'Annual returns' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-selected={filter === tab.id}
+                onClick={() => {
+                  setFilter(tab.id);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+                className="audit-filter-btn shrink-0"
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Search input */}
             <label className="relative flex items-center">
               <span className="sr-only">Search filings</span>
               <Search
-                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
+                className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-ink-subtle"
                 aria-hidden="true"
               />
               <input
@@ -136,11 +129,10 @@ export function TimelineSection({ result, unit }: TimelineSectionProps) {
                   setVisibleCount(PAGE_SIZE);
                 }}
                 placeholder="Search ID, form, year…"
-                className="w-44 rounded-full border border-brand-100 bg-brand-50/40 py-1.5 pl-8 pr-3 text-xs text-brand-950 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100 sm:w-52"
+                className="min-h-[44px] w-48 rounded-full border border-line bg-paper py-2 pl-9 pr-4 text-xs text-ink placeholder:text-ink-subtle focus:border-orchid focus:outline-none focus:ring-2 focus:ring-orchid/20 sm:w-56"
               />
             </label>
 
-            {/* Toggle excluded raw records */}
             {excludedCount > 0 && (
               <button
                 type="button"
@@ -149,173 +141,136 @@ export function TimelineSection({ result, unit }: TimelineSectionProps) {
                   setVisibleCount(PAGE_SIZE);
                 }}
                 aria-pressed={showExcluded}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-xs font-bold transition-colors ${
                   showExcluded
-                    ? 'border-brand-300 bg-brand-50 text-brand-800'
-                    : 'border-brand-100 bg-white text-slate-600 hover:bg-brand-50/60'
+                    ? 'border-orchid bg-orchid text-white'
+                    : 'border-ink bg-transparent text-ink hover:bg-ink/5'
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {showExcluded ? 'Showing all raw' : `Show excluded (${excludedCount})`}
+                  {showExcluded
+                    ? 'Showing all raw'
+                    : `Show excluded (${excludedCount})`}
                 </span>
               </button>
             )}
           </div>
         </div>
 
-        <div className="no-scrollbar mt-4 flex items-center gap-1.5 overflow-x-auto">
-          {(
-            [
-              { id: 'all', label: 'All filings' },
-              { id: 'accounts', label: 'Accounts' },
-              { id: 'events', label: 'Corporate events' },
-              { id: 'returns', label: 'Annual returns' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setFilter(tab.id);
-                setVisibleCount(PAGE_SIZE);
-              }}
-              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-                filter === tab.id
-                  ? 'border-brand-800 bg-brand-800 text-white'
-                  : 'border-brand-100 bg-white text-slate-600 hover:border-brand-200 hover:bg-brand-50/60'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Timeline list */}
-      <div className="p-5 sm:p-6">
+        {/* Milestones list */}
         {visible.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
+          <div className="border-t-2 border-b border-ink py-10 text-center text-sm text-ink-muted">
             No filings match your current search or filter.
-          </p>
+          </div>
         ) : (
-          <ol className="relative space-y-3 border-l border-brand-100 pl-5 sm:pl-6">
+          <div className="proto-miles">
             {visible.map((filing) => {
-              const formKey = filing.form.toLowerCase();
-              const badgeStyle =
-                FORM_BADGE_STYLES[formKey] ??
-                'bg-slate-100 text-slate-700 border-slate-200';
               const isExcluded = filing.status !== 'active';
               const isRawOpen = openRawIdx === filing.rawIndex;
+              const isHot =
+                filing.status === 'conflict' ||
+                filing.status === 'invalid' ||
+                filing.hasIdConflict ||
+                filing.form.toLowerCase() === 'loan repaid';
+              const isGood =
+                filing.form.toLowerCase() === 'incorporation' ||
+                filing.form.toLowerCase() === 'share allotment';
               const dateDiffers =
                 filing.filed.original &&
                 filing.filed.iso &&
                 filing.filed.original !== filing.filed.iso;
 
               return (
-                <li
+                <article
                   key={filing.rawIndex}
-                  className={`relative rounded-2xl border p-3.5 transition-colors sm:p-4 ${
-                    isExcluded
-                      ? 'border-dashed border-slate-300 bg-slate-50/80'
-                      : 'border-brand-100/80 bg-white hover:border-brand-200 hover:bg-brand-50/20'
+                  className={`proto-mile${isHot ? ' is-hot' : isGood ? ' is-good' : ''}${
+                    isExcluded ? ' opacity-80' : ''
                   }`}
                 >
-                  {/* Timeline rail node */}
-                  <span
-                    className={`absolute -left-[25px] top-4 h-2.5 w-2.5 rounded-full border-2 border-white sm:-left-[29px] ${
-                      filing.status === 'conflict' || filing.status === 'invalid'
-                        ? 'bg-red-500'
-                        : filing.status === 'duplicate'
-                          ? 'bg-amber-500'
-                          : filing.status === 'superseded'
-                            ? 'bg-brand-400'
-                            : 'bg-brand-700'
-                    }`}
-                    aria-hidden="true"
-                  />
+                  <div className="mile-when font-mono text-[11.5px] uppercase tracking-[0.12em] text-ink-muted tabular-nums">
+                    <div>
+                      {formatDisplayDate(filing.filed.iso ?? filing.filed.original)}
+                    </div>
+                    <div className="mt-1 font-semibold text-ink">
+                      {filing.id || `row #${filing.rawIndex + 1}`}
+                    </div>
+                    {dateDiffers && (
+                      <div className="mt-0.5 text-[10px] text-amber-warm">
+                        raw: {filing.filed.original}
+                      </div>
+                    )}
+                  </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-brand-950 tabular-nums">
-                        {formatDisplayDate(filing.filed.iso ?? filing.filed.original)}
-                      </span>
-                      {dateDiffers && (
-                        <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] text-amber-800">
-                          raw: {filing.filed.original}
+                  <div className="mile-dot" aria-hidden="true" />
+
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4>{filing.form}</h4>
+                      {filing.financialYear && (
+                        <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ink-muted tabular-nums">
+                          FY {filing.financialYear}
                         </span>
                       )}
-                      <span className="rounded bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand-800 ring-1 ring-brand-100">
-                        {filing.id || `row #${filing.rawIndex + 1}`}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeStyle}`}
-                      >
-                        {filing.form}
-                      </span>
                       {isExcluded && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                            STATUS_BADGE_STYLES[filing.status] ??
-                            'bg-slate-200 text-slate-700'
-                          }`}
-                        >
+                        <span className="rounded-full bg-alert/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-alert">
                           {filing.status}
                         </span>
                       )}
                       {filing.hasIdConflict && filing.status === 'active' && (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-800">
+                        <span className="rounded-full bg-alert px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-white">
                           ID conflict
                         </span>
                       )}
                     </div>
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
+                      {describeFiling(filing, unit)}
+                    </p>
 
+                    {isRawOpen && (
+                      <pre className="mt-3 overflow-x-auto rounded-xl bg-deep p-4 font-mono text-[11.5px] leading-relaxed text-[#e6dcf5]">
+                        {JSON.stringify(filing.raw, null, 2)}
+                      </pre>
+                    )}
+                  </div>
+
+                  <div className="mile-actions">
                     <button
                       type="button"
                       onClick={() =>
                         setOpenRawIdx(isRawOpen ? null : filing.rawIndex)
                       }
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-medium text-slate-500 hover:bg-brand-50 hover:text-brand-900"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:border-orchid hover:text-orchid"
                     >
-                      <Code2 className="h-3 w-3" aria-hidden="true" />
-                      <span>Raw JSON</span>
+                      <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>JSON</span>
                       {isRawOpen ? (
-                        <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
                   </div>
-
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                    {describeFiling(filing, unit)}
-                  </p>
-
-                  {isRawOpen && (
-                    <pre className="mt-2.5 overflow-x-auto rounded-xl bg-brand-950 p-3 font-mono text-[11px] leading-relaxed text-brand-50">
-                      {JSON.stringify(filing.raw, null, 2)}
-                    </pre>
-                  )}
-                </li>
+                </article>
               );
             })}
-          </ol>
+          </div>
         )}
 
         {remaining > 0 && (
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
             <button
               type="button"
               onClick={() => setVisibleCount((prev) => prev + 30)}
-              className="rounded-full border border-brand-200 bg-white px-4 py-2 text-xs font-semibold text-brand-800 transition-colors hover:bg-brand-50"
+              className="min-h-[44px] rounded-full border-[1.5px] border-ink bg-transparent px-6 text-xs font-bold uppercase tracking-[0.06em] text-ink transition-all hover:bg-ink hover:text-canvas"
             >
-              Show next {Math.min(30, remaining)} of {remaining} remaining
+              Show next {Math.min(30, remaining)} of {remaining}
             </button>
             {remaining <= 100 && (
               <button
                 type="button"
                 onClick={() => setVisibleCount(filtered.length)}
-                className="rounded-full bg-brand-50 px-4 py-2 text-xs font-medium text-brand-800 hover:bg-brand-100"
+                className="min-h-[44px] rounded-full bg-orchid px-6 text-xs font-bold uppercase tracking-[0.06em] text-white transition-all hover:bg-deep"
               >
                 Show all ({filtered.length})
               </button>
