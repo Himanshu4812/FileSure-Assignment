@@ -274,7 +274,8 @@ export function HeroSummary({ result, onJumpToFinding }: HeroSummaryProps) {
       <MarqueeStrip items={marqueeItems} />
 
       {/* Oversized KPI strip + Key Takeaways & Critical Panel */}
-      <div className="proto-wrap proto-section">
+      <div className="proto-section">
+        <div className="proto-wrap">
         <div className="kpis">
           <div className="kpi">
             <label>Latest Revenue</label>
@@ -427,6 +428,7 @@ export function HeroSummary({ result, onJumpToFinding }: HeroSummaryProps) {
               ))}
             </aside>
           )}
+        </div>
         </div>
       </div>
     </section>

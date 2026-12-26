@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import type { FinancialYearSummary, ProcessedFilingsResult } from '../lib/index.js';
 import {
   findAnomalousYears,
@@ -11,7 +11,6 @@ import {
 } from '../utils/storyFormat.js';
 import { ChapterHeader } from './RedesignPrimitives.tsx';
 
-type ChartMode = 'revenue_profit' | 'profit_margin';
 type TrendMetric = 'revenue' | 'profit';
 
 interface FinancialChartsProps {
@@ -178,12 +177,12 @@ function TrendChart({
     return () => observer.disconnect();
   }, []);
 
-  const isCompact = width < 420;
-  const svgHeight = isCompact ? 220 : 252;
-  const padTop = 26;
-  const padRight = 16;
-  const padBottom = 34;
-  const padLeft = width < 360 ? 50 : 58;
+  const isCompact = width < 520;
+  const svgHeight = isCompact ? 260 : 340;
+  const padTop = 30;
+  const padRight = 22;
+  const padBottom = 38;
+  const padLeft = width < 400 ? 54 : 66;
   const plotW = Math.max(120, width - padLeft - padRight);
   const plotH = svgHeight - padTop - padBottom;
   const slotW = plotW / Math.max(1, years.length);
@@ -580,7 +579,7 @@ export function FinancialCharts({
   selectedYear,
   onSelectYear,
 }: FinancialChartsProps) {
-  const [mode, setMode] = useState<ChartMode>('revenue_profit');
+  const [metric, setMetric] = useState<TrendMetric>('revenue');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const years = result.financialYears;
@@ -623,13 +622,13 @@ export function FinancialCharts({
           number="01"
           kicker="Financial Trajectory"
           title={
-            mode === 'revenue_profit' ? (
+            metric === 'revenue' ? (
               <>
-                Revenue &amp; <em>profit</em>
+                Revenue <em>trajectory</em>
               </>
             ) : (
               <>
-                Net profit &amp; <em>loss</em>
+                Profit &amp; <em>loss</em>
               </>
             )
           }
@@ -642,23 +641,21 @@ export function FinancialCharts({
         {/* Controls */}
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <div
-            role="tablist"
-            aria-label="Chart metric view"
+            role="group"
+            aria-label="Chart metric"
             className="chart-seg"
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === 'revenue_profit'}
-              onClick={() => setMode('revenue_profit')}
+              aria-pressed={metric === 'revenue'}
+              onClick={() => setMetric('revenue')}
             >
-              Revenue &amp; Profit
+              Revenue
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === 'profit_margin'}
-              onClick={() => setMode('profit_margin')}
+              aria-pressed={metric === 'profit'}
+              onClick={() => setMetric('profit')}
             >
               Profit / Loss
             </button>
@@ -681,26 +678,41 @@ export function FinancialCharts({
             </button>
           </div>
 
-          {hasReferenceScale && (
-            <button
-              type="button"
-              onClick={onToggleReferenceScale}
-              aria-pressed={showReferenceScale}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-xs font-bold uppercase tracking-[0.06em] transition-all ${
-                showReferenceScale
-                  ? 'border-[#ffb38a] bg-[#ffb38a] text-deep'
-                  : 'border-white/25 bg-transparent text-canvas/85 hover:border-lilac hover:text-white'
-              }`}
-              title="Overlay unverified ×100 reference outline without altering data"
-            >
-              {showReferenceScale ? (
-                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>Compare ×100 ref</span>
-            </button>
-          )}
+          <div className="ml-auto flex flex-wrap items-center gap-4 font-mono text-[10.5px] uppercase tracking-[0.12em] text-canvas/80">
+            <span className="inline-flex items-center gap-2">
+              <span
+                className="inline-block h-[3px] w-5 rounded-full"
+                style={{
+                  backgroundColor:
+                    metric === 'revenue' ? '#b983e6' : '#c4b5fd',
+                }}
+                aria-hidden="true"
+              />
+              {metric === 'revenue' ? 'Revenue' : 'Profit / Loss'}
+            </span>
+            {years.some((fy) => fy.status === 'missing') && (
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="inline-block h-2.5 w-4 rounded-[2px]"
+                  style={{
+                    background:
+                      'repeating-linear-gradient(45deg, #f2ead8 0 3px, transparent 3px 6px)',
+                  }}
+                  aria-hidden="true"
+                />
+                Missing filing
+              </span>
+            )}
+            {anomalousYears.size > 0 && (
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full bg-[#ff5c39]"
+                  aria-hidden="true"
+                />
+                Anomaly
+              </span>
+            )}
+          </div>
         </div>
 
         {showReferenceScale && hasReferenceScale && (
@@ -718,39 +730,20 @@ export function FinancialCharts({
           </div>
         )}
 
-        {/* Stage: charts + hairline readout */}
+        {/* Stage: single spacious chart + hairline readout */}
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_310px]">
           <div className="min-w-0 space-y-4">
-            <div
-              className={`grid grid-cols-1 gap-4 ${
-                mode === 'revenue_profit' ? 'xl:grid-cols-2' : ''
-              }`}
-            >
-              {mode === 'revenue_profit' && (
-                <TrendChart
-                  key={`rev-${mode}-${unit}`}
-                  metric="revenue"
-                  years={years}
-                  unit={unit}
-                  activeIdx={activeIdx}
-                  onActiveIdx={handleSelectIdx}
-                  anomalousYears={anomalousYears}
-                  referenceScaleMap={referenceScaleMap}
-                  showReferenceScale={showReferenceScale}
-                />
-              )}
-              <TrendChart
-                key={`prof-${mode}-${unit}`}
-                metric="profit"
-                years={years}
-                unit={unit}
-                activeIdx={activeIdx}
-                onActiveIdx={handleSelectIdx}
-                anomalousYears={anomalousYears}
-                referenceScaleMap={referenceScaleMap}
-                showReferenceScale={showReferenceScale}
-              />
-            </div>
+            <TrendChart
+              key={`${metric}-${unit}`}
+              metric={metric}
+              years={years}
+              unit={unit}
+              activeIdx={activeIdx}
+              onActiveIdx={handleSelectIdx}
+              anomalousYears={anomalousYears}
+              referenceScaleMap={referenceScaleMap}
+              showReferenceScale={showReferenceScale}
+            />
 
             {/* Year selector bar */}
             <div className="chart-yearbar" aria-label="Select financial year">

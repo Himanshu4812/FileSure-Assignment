@@ -159,7 +159,12 @@ export function BackToTopPill() {
   const canMagneticRef = useRef(false);
 
   useEffect(() => {
-    const onScroll = () => setShown(window.scrollY > 520);
+    const onScroll = () => {
+      const distFromBottom =
+        document.documentElement.scrollHeight -
+        (window.scrollY + window.innerHeight);
+      setShown(window.scrollY > 520 && distFromBottom > 220);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
